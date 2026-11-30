@@ -138,6 +138,10 @@ public class DeviceService {
         List<Integer> statusBases = new ArrayList<>(sensorBases);
         for (int base = 0x1200; base <= 0x1270; base += 0x10) statusBases.add(base);
         List<Integer> allRegs = new ArrayList<>();
+        allRegs.add(ModbusRegisterMap.FILTER_IN_SETPOINT);
+        allRegs.add(ModbusRegisterMap.FILTER_IN_SETPOINT + 1);
+        allRegs.add(ModbusRegisterMap.FILTER_OUT_SETPOINT);
+        allRegs.add(ModbusRegisterMap.FILTER_OUT_SETPOINT + 1);
         allRegs.add(ModbusRegisterMap.FILTER_SUPPLY_COEFFICIENT);
         allRegs.add(ModbusRegisterMap.FILTER_EXHAUST_COEFFICIENT);
         for (int base : statusBases) {
@@ -448,6 +452,8 @@ public class DeviceService {
 			.build();
 		
 		return DashboardData.builder()
+            .filterSupplySetpointPa(readSetpointPa(data, ModbusRegisterMap.FILTER_IN_SETPOINT))
+            .filterExhaustSetpointPa(readSetpointPa(data, ModbusRegisterMap.FILTER_OUT_SETPOINT))
             .filterSupplyCoefficient(getValidScaledSigned(data.get(ModbusRegisterMap.FILTER_SUPPLY_COEFFICIENT), 100.0))
             .filterExhaustCoefficient(getValidScaledSigned(data.get(ModbusRegisterMap.FILTER_EXHAUST_COEFFICIENT), 100.0))
             .deviceStates(readDeviceStates(statusBases, data))
@@ -606,7 +612,12 @@ public class DeviceService {
         return value == null ? null : value * ModbusRegisterMap.PRESSURE_DISPLAY_MULTIPLIER;
     }
 
-	private Double decodeFloat(Map<Integer, Integer> data, int lowRegister) {
+	private Double readSetpointPa(Map<Integer, Integer> data, int register) {
+        Double value = decodeFloat(data, register);
+        return value != null && value >= 0 ? value : null;
+    }
+
+    private Double decodeFloat(Map<Integer, Integer> data, int lowRegister) {
 		return ModbusRegisterMap.decodeFloat(data.get(lowRegister), data.get(lowRegister + 1));
 	}
 
